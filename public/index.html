@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8202f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nana's TV">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<title>Nana's TV Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, simple, big — a gift for a 72-year-old who loves TV and sports
+   IDEA: the TV listings booklet kept by the armchair, cherry-red cover
+   PICTURE: each tab's working list is the picture; red cover band with greeting
+   COLOUR and TYPE: cherry red cover, white pages, near-black ink, sunny yellow for "tonight"; Nunito rounded, 19px body
+   LAYOUT: red cover band, one calm column up to 760px, big tab bar fixed at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110f);--card:light-dark(#fbf6f3,#231b18);--ink:light-dark(#1d1615,#f5ede9);--soft:light-dark(#6b5d58,#bfb0aa);--red:light-dark(#c8202f,#d93a47);--redd:light-dark(#9e1622,#b02631);--sun:#ffd23f;--line:light-dark(#eadfda,#3a2e2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+h2{font-size:30px;line-height:1.1;font-weight:900;margin:28px 0 12px;text-wrap:balance}
+.muted{color:var(--soft);font-size:16px}
+.btn{border:0;border-radius:16px;padding:14px 22px;min-height:56px;font-weight:800;font-size:19px;background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.small{min-height:48px;padding:10px 16px;font-size:17px}
+.pill{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;background:var(--ink);color:var(--bg);white-space:nowrap}
+.card{background:var(--card);border-radius:20px;padding:18px 20px;margin:12px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.cover{background:var(--red);color:#fff;padding:calc(26px + env(safe-area-inset-top)) 0 30px;position:relative;overflow:hidden}
+.cover h1{font-size:clamp(38px,8vw,56px);line-height:1.02;font-weight:900;margin:0;letter-spacing:-.5px}
+.cover p{margin:8px 0 0;font-size:20px;font-weight:600;opacity:.95}
+.cover svg{position:absolute;right:-20px;bottom:-14px;width:190px;height:150px;opacity:.95}
+@media(max-width:520px){.cover svg{width:120px;height:96px;right:-14px}}
+</style>
+<header class="cover">
+  <svg viewBox="0 0 190 150" aria-hidden="true">
+    <rect x="18" y="34" width="150" height="100" rx="18" fill="#9e1622"/>
+    <rect x="30" y="46" width="104" height="76" rx="10" fill="#ffd23f"/>
+    <rect x="30" y="46" width="104" height="22" rx="10" fill="#fff3b8"/>
+    <circle cx="151" cy="64" r="7" fill="#fff"/><circle cx="151" cy="88" r="7" fill="#fff"/>
+    <line x1="70" y1="34" x2="52" y2="8" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="98" y1="34" x2="120" y2="6" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+  <div class="wrap">
+    <h1 id="hello">Hello, Nana</h1>
+    <p id="today"></p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<style>
+.view{display:none}.view.on{display:block}
+.game{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.game:first-child{border-top:0}
+.time{font-weight:900;font-size:21px;white-space:nowrap}
+.match{font-weight:800;font-size:20px;line-height:1.25}
+.meta{color:var(--soft);font-size:16px;margin-top:2px}
+.watch{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.watch .pill{background:var(--sun);color:#1d1615}
+.day{font-weight:900;font-size:22px;margin:26px 0 4px;color:var(--red)}
+.tag{font-size:14px;font-weight:800;color:var(--soft);text-transform:none}
+</style>
+
+<!-- TONIGHT -->
+<section class="view on" id="v-tonight">
+  <h2>What's on tonight</h2>
+  <div class="card" id="t-games"></div>
+  <h2>Pick something for me</h2>
+  <p class="muted">One tap, and I'll suggest three things to watch tonight, based on your list and what you've liked.</p>
+  <button class="btn" id="t-pick">Pick three shows for me</button>
+  <div id="t-picks"></div>
+  <h2>Up next on your list</h2>
+  <div id="t-next"></div>
+</section>
+
+<style>
+textarea{width:100%;min-height:96px;border:2px solid var(--line);border-radius:18px;padding:14px 16px;font-size:20px;background:var(--bg);resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.chip{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:10px 16px;min-height:48px;font-weight:700;font-size:17px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.show h3{margin:0;font-size:23px;line-height:1.2;font-weight:900}
+.show .why{margin:8px 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+a.link{color:var(--red);font-weight:800;text-decoration:underline;text-underline-offset:3px;font-size:17px;padding:10px 2px;display:inline-block}
+.note{font-size:15px;color:var(--soft);margin-top:14px}
+.wait{padding:22px 0;font-weight:700;color:var(--soft)}
+</style>
+
+<!-- FIND -->
+<section class="view" id="v-find">
+  <h2>Find a show</h2>
+  <p class="muted">Type anything, like "a cozy British mystery" or "something like Yellowstone." On your iPad keyboard, tap the microphone to say it instead.</p>
+  <form id="f-form">
+    <textarea id="f-q" placeholder="What are you in the mood for?"></textarea>
+    <div class="chips" id="f-ideas"></div>
+    <button class="btn" type="submit">Find shows</button>
+  </form>
+  <div id="f-out"></div>
+</section>
+
+<style>
+.seg{display:flex;gap:8px;margin:6px 0 10px}
+.seg button{flex:1;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:800}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:26px 20px;text-align:center;color:var(--soft)}
+.liked{font-weight:800;color:var(--red)}
+</style>
+
+<!-- MY LIST -->
+<section class="view" id="v-list">
+  <h2>My Must-Watch List</h2>
+  <div class="seg"><button id="l-want" class="on">To watch</button><button id="l-done">Watched</button></div>
+  <div id="l-out"><p class="wait">Opening your list…</p></div>
+  <p class="note" id="l-store"></p>
+</section>
+
+<!-- SPORTS -->
+<section class="view" id="v-sports">
+  <h2>Big games &amp; where to watch</h2>
+  <p class="muted">Tap a sport to show or hide it. College games show ranked teams and North Carolina schools. All times are Eastern.</p>
+  <div class="chips" id="s-chips"></div>
+  <div id="s-out"></div>
+  <p class="note" id="s-note">Updates itself about every 30 minutes.</p>
+</section>
+
+</main>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs button{border:0;background:transparent;min-height:70px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:16px;color:var(--soft)}
+nav.tabs button svg{width:30px;height:30px}
+nav.tabs button.on{background:var(--red);color:#fff}
+</style>
+<nav class="tabs" aria-label="Main">
+  <button data-v="tonight" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Tonight</button>
+  <button data-v="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Find a Show</button>
+  <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>My List</button>
+  <button data-v="sports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></svg>Sports</button>
+</nav>
+
+
+<script>
+{
+const NAME = "Nana";
+const TZ = "America/New_York";
+const SERVICES = ["Netflix","Prime Video","Hulu","HBO Max","Paramount+","Starz","YouTube","YouTube TV"];
+const OPEN = {
+  "Netflix": q => "https://www.netflix.com/search?q=" + encodeURIComponent(q),
+  "Prime Video": q => "https://www.amazon.com/s?i=instant-video&k=" + encodeURIComponent(q),
+  "Hulu": q => "https://www.hulu.com/search?q=" + encodeURIComponent(q),
+  "HBO Max": () => "https://play.hbomax.com/",
+  "Paramount+": () => "https://www.paramountplus.com/",
+  "Starz": () => "https://www.starz.com/",
+  "YouTube": q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q),
+  "YouTube TV": () => "https://tv.youtube.com/"
+};
+const IDEAS = ["Cozy mystery","Feel-good comedy","True story","Something British","Family drama","Cooking or travel","Old Hollywood classic","Like Yellowstone"];
+const SPORTS = [
+ {k:"nfl",label:"NFL"},{k:"cfb",label:"College football"},{k:"cbb",label:"College basketball"},
+ {k:"golf",label:"Golf"},{k:"tennis",label:"Tennis"},{k:"pb",label:"Pickleball"}];
+
+function whereFor(net){
+  const n = String(net).toLowerCase(), out = [];
+  const add = x => { if(!out.includes(x)) out.push(x); };
+  if(/netflix/.test(n)) add("Netflix");
+  if(/prime/.test(n)) add("Prime Video");
+  if(/pickleballtv/.test(n)) { add("YouTube TV"); add("Prime Video"); }
+  if(/\bcbs\b/.test(n)) { add("YouTube TV"); add("Paramount+"); }
+  if(/tnt|trutv|tbs|max/.test(n)) { add("YouTube TV"); add("HBO Max"); }
+  if(/espn(?!\+)|abc|fox|fs1|fs2|nbc|golf|tennis|nfl net|acc|sec|big ten|btn|cbssn|usa/.test(n)) add("YouTube TV");
+  if(!out.length && /espn\+/.test(n)) return "ESPN+ (not one of your apps)";
+  if(!out.length && /peacock/.test(n)) return "Peacock (not one of your apps)";
+  return (out.length ? out : ["YouTube TV"]).join(" or ");
+}
+
+/* ---- helpers ---- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const dayKey = d => new Date(d).toLocaleDateString("en-CA",{timeZone:TZ});
+const plusDays = n => { const d=new Date(); d.setDate(d.getDate()+n); return dayKey(d); };
+const dayLabel = k => { const base = new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+  return k===plusDays(0) ? "Today · "+base : k===plusDays(1) ? "Tomorrow · "+base : base; };
+const timeOf = g => g.allDay ? "All day" : new Date(g.date).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"}).replace(":00","");
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80) || "show";
+
+/* ---- greeting ---- */
+const hr = new Date().getHours();
+$("#hello").textContent = (hr<12?"Good morning, ":hr<17?"Good afternoon, ":"Good evening, ") + NAME;
+$("#today").textContent = new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+
+/* ---- tabs ---- */
+const VIEWS = ["tonight","find","list","sports"];
+function show(v){
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="v-"+v));
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
+  if(location.hash!=="#"+v) history.replaceState(null,"","#"+v);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.v)));
+if(VIEWS.includes(location.hash.slice(1))) show(location.hash.slice(1));
+
+/* ---- sports ---- */
+let sportsOn = ls.get("nana-sports", SPORTS.map(s=>s.k));
+let games = ls.get("nana-games", {games:[]}).games || [];
+let updated = ls.get("nana-games", {}).updated || "";
+function gameHTML(g){
+  const lab = (SPORTS.find(s=>s.k===g.sport)||{}).label || "";
+  return `<div class="game"><div class="time">${esc(timeOf(g))}</div><div>
+    <div class="match">${esc(g.title)}</div>
+    <div class="meta">${esc(lab)}${g.sub?" · "+esc(g.sub):""}</div>
+    ${g.done?"":`<div class="watch"><span class="tag">Channel: ${esc(g.net)}</span><span class="pill">Watch on ${esc(whereFor(g.net))}</span></div>`}
+  </div></div>`;
+}
+function upcoming(){ const t=plusDays(0); return games.filter(g=>sportsOn.includes(g.sport) && (dayKey(g.date)>=t || (g.allDay && g.sub && /through/i.test(g.sub) && dayKey(g.date)>=plusDays(-7)))); }
+function renderSports(){
+  $("#s-chips").innerHTML = SPORTS.map(s=>`<button class="chip ${sportsOn.includes(s.k)?"on":""}" data-k="${s.k}" aria-pressed="${sportsOn.includes(s.k)}">${esc(s.label)}</button>`).join("");
+  const list = upcoming().filter(g=>!g.done);
+  if(!games.length){ $("#s-out").innerHTML = `<p class="wait">Getting the latest schedule…</p>`; return; }
+  if(!list.length){ $("#s-out").innerHTML = `<div class="empty">No games to show. Tap a sport above to turn it on.</div>`; return; }
+  let html="", cur="";
+  for(const g of list){ const k=dayKey(g.date); if(k!==cur){ if(cur) html+="</div>"; cur=k; html+=`<div class="day">${esc(dayLabel(cur))}</div><div class="card">`; } html+=gameHTML(g); }
+  $("#s-out").innerHTML = html + "</div>";
+  if(updated) $("#s-note").textContent = "Updated " + new Date(updated).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}) + ". It refreshes itself about every 30 minutes. Times and channels can change, so check the TV on game day.";
+}
+function renderTonightGames(){
+  let when="today", list = games.filter(g=>sportsOn.includes(g.sport) && !g.allDay && dayKey(g.date)===plusDays(0));
+  if(!list.length){ list = games.filter(g=>sportsOn.includes(g.sport) && !g.allDay && dayKey(g.date)===plusDays(1)); when="tomorrow"; }
+  list = list.slice(0,8);
+  $("#t-games").innerHTML = list.length
+    ? `<div class="muted" style="margin-bottom:4px">Big games ${when}</div>` + list.map(gameHTML).join("")
+    : `<div class="muted">${games.length?"No big games today or tomorrow. The Sports tab has what's coming up.":"Getting today's games…"}</div>`;
+}
+$("#s-chips").addEventListener("click",e=>{const b=e.target.closest(".chip"); if(!b) return; const k=b.dataset.k;
+  sportsOn = sportsOn.includes(k) ? sportsOn.filter(x=>x!==k) : [...sportsOn,k]; ls.set("nana-sports",sportsOn); renderSports(); renderTonightGames();});
+async function loadSports(){
+  try{
+    const r = await fetch("/api/sports"); if(!r.ok) throw 0;
+    const d = await r.json();
+    if(d.games && d.games.length){ games=d.games; updated=d.updated; ls.set("nana-games",{games,updated}); }
+  }catch(e){
+    if(!games.length) $("#s-out").innerHTML = `<div class="empty">Couldn't reach the schedule right now. Check the internet connection and try again later.</div>`;
+  }
+  renderSports(); renderTonightGames();
+}
+renderSports(); renderTonightGames(); loadSports();
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) loadSports(); });
+
+/* ---- my list (saved on this iPad) ---- */
+let items = ls.get("nana-list", {}), filter = "want";
+function saveItem(id,obj){ items[id]=obj; ls.set("nana-list",items); renderAll(); }
+function removeItem(id){ delete items[id]; ls.set("nana-list",items); renderAll(); }
+function addShow(s){ const id=slug(s.title+" "+(s.year||"")); if(items[id]) return;
+  saveItem(id,{title:s.title,year:s.year||"",kind:s.kind||"",service:s.service||"",why:s.why||"",status:"want",rating:"",added:Date.now()}); }
+function openLinks(s){
+  const svc = SERVICES.includes(s.service) ? s.service : "";
+  const a = svc ? `<a class="btn small" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(OPEN[svc](s.title))}" target="_blank" rel="noopener">Open ${esc(svc)}</a>` : "";
+  return a + `<a class="link" href="https://www.justwatch.com/us/search?q=${encodeURIComponent(s.title)}" target="_blank" rel="noopener">Check where it's streaming</a>`;
+}
+function listCard(id,s){
+  const watched = s.status==="done";
+  return `<div class="card show" data-id="${esc(id)}">
+    <h3>${esc(s.title)}${s.year?` <span class="muted">(${esc(s.year)})</span>`:""}</h3>
+    <div class="row" style="margin:6px 0 4px">${s.service?`<span class="pill">${esc(s.service)}</span>`:""}${s.kind?`<span class="muted">${esc(s.kind)}</span>`:""}${s.rating==="up"?`<span class="liked">You loved it</span>`:s.rating==="down"?`<span class="muted">Not for you</span>`:""}</div>
+    ${s.why?`<p class="why">${esc(s.why)}</p>`:""}
+    <div class="row">${watched
+      ? `<button class="btn small ${s.rating==="up"?"":"ghost"}" data-act="up">Loved it</button><button class="btn small ${s.rating==="down"?"":"ghost"}" data-act="down">Not for me</button><button class="btn small ghost" data-act="back">Move back to list</button>`
+      : `${openLinks(s)}<button class="btn small" data-act="done">I watched it</button>`}
+      <button class="btn small ghost" data-act="del">Remove</button></div>
+  </div>`;
+}
+function renderList(){
+  const ids = Object.keys(items).filter(id=>(items[id].status==="done")===(filter==="done")).sort((a,b)=>(items[b].added||0)-(items[a].added||0));
+  $("#l-out").innerHTML = ids.length ? ids.map(id=>listCard(id,items[id])).join("")
+    : `<div class="empty">${filter==="done"?"Nothing marked watched yet.":"Your list is empty. Find a show and tap “Add to My List.”"}</div>`;
+  $("#l-store").textContent = "Your list is saved on this iPad.";
+}
+$("#l-want").addEventListener("click",()=>{filter="want";$("#l-want").classList.add("on");$("#l-done").classList.remove("on");renderList();});
+$("#l-done").addEventListener("click",()=>{filter="done";$("#l-done").classList.add("on");$("#l-want").classList.remove("on");renderList();});
+$("#l-out").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]"); if(!b) return;
+  const id=b.closest(".show").dataset.id, s={...items[id]}, a=b.dataset.act;
+  if(a==="del") return removeItem(id);
+  if(a==="done") s.status="done";
+  if(a==="back"){ s.status="want"; s.rating=""; }
+  if(a==="up") s.rating = s.rating==="up"?"":"up";
+  if(a==="down") s.rating = s.rating==="down"?"":"down";
+  saveItem(id,s);
+});
+function renderNext(){
+  const ids = Object.keys(items).filter(id=>items[id].status!=="done").sort((a,b)=>(items[a].added||0)-(items[b].added||0)).slice(0,3);
+  $("#t-next").innerHTML = ids.length ? ids.map(id=>`<div class="card show"><h3>${esc(items[id].title)}</h3><div class="row" style="margin-top:8px">${items[id].service?`<span class="pill">${esc(items[id].service)}</span>`:""}${openLinks(items[id])}</div></div>`).join("")
+    : `<div class="card muted">When you save shows, the next few will show up here.</div>`;
+}
+function renderAll(){ renderList(); renderNext(); }
+renderAll();
+
+/* ---- show suggestions ---- */
+async function askShows(request, count){
+  const v = Object.values(items);
+  const r = await fetch("/api/suggest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    request, count,
+    loved: v.filter(s=>s.rating==="up").map(s=>s.title),
+    disliked: v.filter(s=>s.rating==="down").map(s=>s.title),
+    saved: v.map(s=>s.title)})});
+  const d = await r.json().catch(()=>({error:"api_error"}));
+  if(!r.ok || d.error) throw {code:d.error||"api_error"};
+  return d.shows || [];
+}
+function resultsHTML(shows){
+  if(!shows.length) return `<div class="empty">I couldn't come up with anything for that. Try saying it a different way.</div>`;
+  return shows.map((s,i)=>{ const have=!!items[slug((s.title||"")+" "+(s.year||""))];
+    return `<div class="card show">
+      <h3>${esc(s.title)}${s.year?` <span class="muted">(${esc(s.year)})</span>`:""}</h3>
+      <div class="row" style="margin:6px 0 4px">${s.service?`<span class="pill">${esc(s.service)}</span>`:""}<span class="muted">${esc(s.kind||"")}</span></div>
+      <p class="why">${esc(s.why)}</p>
+      <div class="row"><button class="btn small" data-add="${i}" ${have?"disabled":""}>${have?"On your list ✓":"Add to My List"}</button>${openLinks(s)}</div>
+    </div>`;}).join("") + `<p class="note">Streaming lineups change. If a show isn't where it says, tap "Check where it's streaming."</p>`;
+}
+function wireAdds(box,shows){ box.onclick = e => { const b=e.target.closest("button[data-add]"); if(!b) return; addShow(shows[+b.dataset.add]); b.textContent="On your list ✓"; b.disabled=true; }; }
+function errHTML(e){
+  const c = e && e.code;
+  if(c==="rate_limited") return `<div class="empty">Lots of asking right now. Give it a few minutes, then try again.</div>`;
+  if(c==="not_set_up") return `<div class="empty">Show suggestions aren't switched on yet. Ask Blair to add the key.</div>`;
+  return `<div class="empty">Something went wrong. Check the internet connection and try once more.</div>`;
+}
+let busy=false;
+$("#f-ideas").innerHTML = IDEAS.map(t=>`<button type="button" class="chip">${esc(t)}</button>`).join("");
+$("#f-ideas").addEventListener("click",e=>{const b=e.target.closest(".chip"); if(!b) return; $("#f-q").value=b.textContent; $("#f-form").requestSubmit();});
+$("#f-form").addEventListener("submit", async e=>{
+  e.preventDefault(); const q=$("#f-q").value.trim(); if(!q||busy) return;
+  busy=true; const box=$("#f-out"); box.innerHTML=`<p class="wait">Looking for shows you'll like…</p>`;
+  try{ const shows=await askShows(q,6); box.innerHTML=`<h2>Ideas for you</h2>`+resultsHTML(shows); wireAdds(box,shows); }
+  catch(err){ box.innerHTML=errHTML(err); }
+  busy=false;
+});
+$("#t-pick").addEventListener("click", async ()=>{
+  if(busy) return; busy=true; const box=$("#t-picks"); box.innerHTML=`<p class="wait">Thinking about tonight…</p>`;
+  try{ const shows=await askShows("Pick three things for a relaxing evening tonight: something like the shows I've loved, one comforting favorite, and one pleasant surprise.",3); box.innerHTML=resultsHTML(shows); wireAdds(box,shows); }
+  catch(err){ box.innerHTML=errHTML(err); }
+  busy=false;
+});
+}
+</script>
+</body>
+</html>
