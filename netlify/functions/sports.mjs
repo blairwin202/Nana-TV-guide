@@ -77,24 +77,34 @@ const isNC = (ev) => (ev.competitions?.[0]?.competitors || []).some((t) => NC.in
 const isRanked = (ev) => (ev.competitions?.[0]?.competitors || []).some((t) => rank(t));
 
 async function teamSports(now) {
-  const from = ymd(addDays(now, -1));
-  const to = ymd(addDays(now, 21));
   const out = [];
+  const seen = new Set();
+  const keep = (ev, sport, college) => {
+    const id = ev.id || `${ev.date}|${ev.name}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    out.push(parseEvent(ev, sport, college));
+  };
 
-  const nfl = await getJSON(`${BASE}/football/nfl/scoreboard?dates=${from}-${to}&limit=300`);
-  for (const ev of nfl?.events || []) out.push(parseEvent(ev, "nfl", false));
+  // One request per day for each league (date ranges aren't reliable on ESPN's feed).
+  const days = Array.from({ length: 15 }, (_, i) => ymd(addDays(now, i - 1)));
+  const perDay = (path) => Promise.all(days.map((d) => getJSON(`${BASE}/${path}&dates=${d}`)));
+  const [nfl, cfb, cbb] = await Promise.all([
+    perDay("football/nfl/scoreboard?limit=100"),
+    perDay("football/college-football/scoreboard?groups=80&limit=200"),
+    perDay("basketball/mens-college-basketball/scoreboard?groups=50&limit=400"),
+  ]);
 
-  const cfb = await getJSON(`${BASE}/football/college-football/scoreboard?dates=${from}-${to}&groups=80&limit=400`);
-  for (const ev of cfb?.events || []) {
+  for (const day of nfl) for (const ev of day?.events || []) keep(ev, "nfl", false);
+
+  for (const day of cfb) for (const ev of day?.events || []) {
     const post = ev.season?.type === 3 || ev.competitions?.[0]?.notes?.length;
-    if (post || isRanked(ev) || isNC(ev)) out.push(parseEvent(ev, "cfb", true));
+    if (post || isRanked(ev) || isNC(ev)) keep(ev, "cfb", true);
   }
 
-  // College basketball: one request per day (there are hundreds of games), keep ranked and NC teams.
-  const days = Array.from({ length: 14 }, (_, i) => ymd(addDays(now, i - 1)));
-  const cbb = await Promise.all(days.map((d) => getJSON(`${BASE}/basketball/mens-college-basketball/scoreboard?dates=${d}&groups=50&limit=400`)));
+  // College basketball has hundreds of games a day: keep ranked teams and NC schools.
   for (const day of cbb) for (const ev of day?.events || []) {
-    if (isRanked(ev) || isNC(ev)) out.push(parseEvent(ev, "cbb", true));
+    if (isRanked(ev) || isNC(ev)) keep(ev, "cbb", true);
   }
 
   return out;
