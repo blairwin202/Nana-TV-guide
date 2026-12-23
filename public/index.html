@@ -79,6 +79,18 @@ h2{font-size:30px;line-height:1.1;font-weight:900;margin:28px 0 12px;text-wrap:b
 
 <!-- TONIGHT -->
 <section class="view on" id="v-tonight">
+  <style>
+  .fam{position:relative;height:clamp(320px,55vw,460px);margin:22px 0 4px;border-radius:24px;overflow:hidden;background:#2a1d1a;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+  .fam .bg{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(24px) brightness(.75);transition:background-image .6s}
+  .fam img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .6s}
+  .fam .cap{position:absolute;left:0;right:0;bottom:0;padding:28px 18px 14px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;font-weight:800;font-size:19px;display:flex;justify-content:space-between;align-items:flex-end}
+  .fam .dots{display:flex;gap:8px}.fam .dots span{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.45)}.fam .dots span.on{background:#ffd23f}
+  </style>
+  <div class="fam" id="fam" role="button" aria-label="Family photos. Tap for the next picture.">
+    <div class="bg" id="fam-bg"></div>
+    <img id="fam-img" src="/family/photo1.jpg" alt="Family photo">
+    <div class="cap"><span>Your grandkids</span><span class="dots" id="fam-dots"></span></div>
+  </div>
   <h2>What's on tonight</h2>
   <div class="card" id="t-games"></div>
   <h2>Pick something for me</h2>
@@ -204,6 +216,22 @@ const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-
 const hr = new Date().getHours();
 $("#hello").textContent = (hr<12?"Good morning, ":hr<17?"Good afternoon, ":"Good evening, ") + NAME;
 $("#today").textContent = new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+
+/* ---- family photos ---- */
+const PHOTOS = ["/family/photo1.jpg","/family/photo2.jpg","/family/photo3.jpg","/family/photo4.jpg"];
+let pi = 0, famTimer = null;
+PHOTOS.forEach(p => { const i = new Image(); i.src = p; });
+$("#fam-dots").innerHTML = PHOTOS.map(()=>"<span></span>").join("");
+function showPhoto(n){
+  pi = (n + PHOTOS.length) % PHOTOS.length;
+  const img = $("#fam-img");
+  img.style.opacity = 0;
+  setTimeout(()=>{ img.src = PHOTOS[pi]; $("#fam-bg").style.backgroundImage = `url(${PHOTOS[pi]})`; img.style.opacity = 1; }, 250);
+  document.querySelectorAll("#fam-dots span").forEach((d,i)=>d.classList.toggle("on", i===pi));
+}
+function startFam(){ clearInterval(famTimer); famTimer = setInterval(()=>showPhoto(pi+1), 7000); }
+$("#fam").addEventListener("click", ()=>{ showPhoto(pi+1); startFam(); });
+showPhoto(0); startFam();
 
 /* ---- tabs ---- */
 const VIEWS = ["tonight","find","list","sports"];
